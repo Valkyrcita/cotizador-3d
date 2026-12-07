@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3eefc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>3D Print Manager</title>
+<style>
+:root{
+  --ink:#2b2140; --muted:#7a6e95; --accent:#7c4dff; --accent-2:#b388ff; --gold:#c9a24a;
+  --danger:#e5484d; --glass:rgba(255,255,255,.55); --glass-strong:rgba(255,255,255,.75);
+  --border:rgba(255,255,255,.8); --shadow:0 8px 32px rgba(124,77,255,.12);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#f3eefc}
+body{margin:0;font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);line-height:1.45;min-height:100vh;
+  background:radial-gradient(circle at 10% 0%,#e9dcff 0,transparent 45%),radial-gradient(circle at 100% 20%,#d6e8ff 0,transparent 40%),radial-gradient(circle at 30% 100%,#ffe3f1 0,transparent 45%),#f6f2fd;background-attachment:fixed}
+.app-container{max-width:600px;margin:0 auto;padding-bottom:170px}
+.screen{display:none;padding:20px 16px;animation:fadeIn .35s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h1{font-size:26px;font-weight:700;letter-spacing:-.5px;margin:6px 0 18px;background:linear-gradient(90deg,#5b2fd6,#a56bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:21px;font-weight:650;margin:0 0 4px;color:var(--ink)}
+h3{font-size:16px;margin:0 0 10px;color:var(--accent)}
+.text-center{text-align:center}
+.card{background:var(--glass);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid var(--border);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card p{margin:6px 0}
+hr{border:none;border-top:1px solid rgba(124,77,255,.15);margin:12px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 20px;border-radius:14px;border:1px solid transparent;font-weight:600;font-size:15px;cursor:pointer;transition:transform .12s,box-shadow .2s;width:100%;margin-bottom:10px;text-decoration:none;font-family:inherit}
+.btn:active{transform:scale(.97)}
+.btn-gold{background:linear-gradient(135deg,#7c4dff,#a77bff);color:#fff;box-shadow:0 6px 18px rgba(124,77,255,.35)}
+.btn-outline{background:var(--glass-strong);color:var(--accent);border:1px solid rgba(124,77,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.btn-danger{background:rgba(229,72,77,.12);color:var(--danger);border:1px solid rgba(229,72,77,.3)}
+.btn-small{width:auto;padding:8px 14px;font-size:13px;margin-bottom:0;border-radius:10px}
+.input-group{margin-bottom:16px}
+label{display:block;margin-bottom:6px;color:var(--muted);font-size:13px;font-weight:550}
+input,select,textarea{width:100%;padding:13px 14px;border-radius:14px;border:1px solid rgba(124,77,255,.2);background:rgba(255,255,255,.7);color:var(--ink);font-size:16px;font-family:inherit;outline:none;transition:border .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(124,77,255,.15)}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);padding:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row-gap{display:flex;gap:10px}
+.step-header{margin-bottom:18px}
+.progress-bar{height:6px;background:rgba(124,77,255,.15);border-radius:6px;overflow:hidden;margin-top:12px}
+.progress-fill{height:100%;background:linear-gradient(90deg,#7c4dff,#c9a7ff);border-radius:6px;transition:width .35s}
+.step-content{min-height:280px}
+.wizard-footer{position:fixed;bottom:0;left:0;right:0;margin:0 auto;max-width:600px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:var(--glass-strong);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border-top:1px solid var(--border);border-radius:24px 24px 0 0;box-shadow:0 -8px 30px rgba(124,77,255,.12);z-index:10}
+.wizard-footer .btn{margin-bottom:0}
+.price-live{text-align:center;font-size:20px;font-weight:700;color:var(--accent);margin-bottom:10px}
+.order-item{border-left:4px solid var(--accent-2)}
+.status-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;background:rgba(124,77,255,.12);color:var(--accent)}
+.price-tag{font-weight:700;color:var(--accent);font-size:17px}
+.table-auto{width:100%;border-collapse:collapse;margin-top:12px}
+.table-auto th{font-size:12px;color:var(--muted);text-align:left;padding:6px}
+.table-auto td{padding:6px;border-bottom:1px solid rgba(124,77,255,.1)}
+.table-auto input{padding:9px 10px;font-size:15px}
+.counter-box{display:flex;align-items:center;gap:15px;justify-content:space-between;background:rgba(255,255,255,.65);border:1px solid rgba(124,77,255,.15);padding:6px 10px;border-radius:16px}
+.counter-btn{width:42px;height:42px;background:linear-gradient(135deg,#7c4dff,#a77bff);color:#fff;border:none;border-radius:50%;font-size:22px;cursor:pointer;box-shadow:0 4px 10px rgba(124,77,255,.3)}
+.counter-val{font-size:20px;font-weight:600;min-width:30px;text-align:center}
+.nav-tabs{display:flex;gap:6px;margin-bottom:18px;overflow-x:auto;padding:5px;background:var(--glass);border:1px solid var(--border);border-radius:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.nav-tab{padding:9px 14px;border-radius:12px;color:var(--muted);cursor:pointer;white-space:nowrap;font-size:14px;font-weight:550}
+.nav-tab.active{background:#fff;color:var(--accent);box-shadow:0 2px 10px rgba(124,77,255,.18)}
+.quote-paper{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;background:rgba(255,255,255,.9);overflow-x:auto}
+.empty{text-align:center;color:var(--muted);padding:30px 0}
+</style>
+</head>
+<body>
+<div class="app-container">
+
+<section id="screen-home" class="screen active">
+  <h1 class="text-center">3D Print Manager</h1>
+  <div class="input-group"><input type="text" id="search-order" placeholder="Buscar pedido o cliente..." oninput="renderOrders()"></div>
+  <button class="btn btn-gold" onclick="startNewOrder()">+ Nuevo pedido</button>
+  <div id="orders-list"></div>
+  <button class="btn btn-outline" onclick="showScreen('screen-settings')">⚙️ Ajustes</button>
+</section>
+
+<section id="screen-wizard" class="screen">
+  <div class="step-header">
+    <h2 id="step-title">Paso 1: Cliente</h2>
+    <div class="progress-bar"><div id="progress-fill" class="progress-fill" style="width:14%"></div></div>
+  </div>
+  <div id="wizard-steps" class="step-content">
+    <div class="step-pane" data-step="1">
+      <div class="card">
+        <div class="input-group"><label>Nombre del cliente *</label><input type="text" id="w-client-name" placeholder="Ej: Juan Pérez"></div>
+        <div class="input-group" style="margin:0"><label>WhatsApp / Teléfono</label><input type="tel" id="w-client-phone" placeholder="Ej: 17875551234"></div>
+      </div>
+    </div>
+    <div class="step-pane" data-step="2" style="display:none">
+      <div class="card">
+        <div class="input-group"><label>Nombre del artículo *</label><input type="text" id="w-item-name" placeholder="Ej: Maceta Groot"></div>
+        <div class="input-group"><label>Fecha del pedido</label><input type="date" id="w-order-date" onchange="calcLive()"></div>
+        <div class="input-group" style="margin:0"><label>Unidades</label>
+          <div class="counter-box">
+            <button class="counter-btn" onclick="adjustCount('w-item-qty',-1)">−</button>
+            <span id="w-item-qty-val" class="counter-val">1</span>
+            <button class="counter-btn" onclick="adjustCount('w-item-qty',1)">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="step-pane" data-step="3" style="display:none">
+      <div class="card">
+        <div class="row-gap">
+          <div class="input-group" style="flex:1"><label>Horas (por unidad)</label><input type="number" id="w-print-h" value="1" inputmode="numeric" oninput="calcLive()"></div>
+          <div class="input-group" style="flex:1"><label>Minutos</label><input type="number" id="w-print-m" value="0" inputmode="numeric" oninput="calcLive()"></div>
+        </div>
+        <div class="input-group"><label>Gramos de filamento (por unidad)</label><input type="number" id="w-print-g" value="50" inputmode="numeric" oninput="calcLive()"></div>
+        <div class="input-group"><label>Tipo de filamento</label><select id="w-filament-type" onchange="calcLive()"></select></div>
+        <div class="input-group" style="margin:0"><label>Colores utilizados (por unidad)</label>
+          <div class="counter-box">
+            <button class="counter-btn" onclick="adjustCount('w-colors-qty',-1)">−</button>
+            <span id="w-colors-qty-val" class="counter-val">1</span>
+            <button class="counter-btn" onclick="adjustCount('w-colors-qty',1)">+</button>
+          </div>
+          <input type="text" id="w-colors-desc" placeholder="Ej: Rojo y blanco" style="margin-top:10px">
+        </div>
+      </div>
+    </div>
+    <div class="step-pane" data-step="4" style="display:none">
+      <div class="card"><label class="row" style="margin:0;color:var(--ink);font-size:16px">¿Diseño personalizado? <input type="checkbox" id="w-extra-design" onchange="calcLive()"></label></div>
+      <div class="card"><label class="row" style="margin:0;color:var(--ink);font-size:16px">¿Necesita ensamblado? <input type="checkbox" id="w-extra-assembly" onchange="calcLive()"></label></div>
+      <div class="card"><label class="row" style="margin:0;color:var(--ink);font-size:16px">¿Lleva pintado? <input type="checkbox" id="w-extra-paint" onchange="calcLive()"></label></div>
+    </div>
+    <div class="step-pane" data-step="5" style="display:none"><div id="w-accessories-list"></div></div>
+    <div class="step-pane" data-step="6" style="display:none">
+      <div class="card">
+        <div class="input-group"><label>Fecha de entrega estimada</label><input type="date" id="w-delivery-date"></div>
+        <div class="input-group"><label>Estado inicial</label>
+          <select id="w-order-status">
+            <option value="Cotizado">Cotizado</option>
+            <option value="Confirmado">Confirmado</option>
+            <option value="En producción">En producción</option>
+          </select>
+        </div>
+        <label class="row" style="margin:0;color:var(--ink);font-size:16px">¿Incluye mensajería? <input type="checkbox" id="w-extra-shipping" onchange="calcLive()"></label>
+      </div>
+    </div>
+    <div class="step-pane" data-step="7" style="display:none"><div id="w-summary-content"></div></div>
+  </div>
+
+  <div class="wizard-footer">
+    <div class="price-live">Total: <span id="w-total-live">0.00</span> <span class="currency-symbol">$</span></div>
+    <div class="row-gap">
+      <button id="btn-back" class="btn btn-outline" style="flex:1" onclick="wizardMove(-1)">Atrás</button>
+      <button id="btn-next" class="btn btn-gold" style="flex:2" onclick="wizardMove(1)">Siguiente</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-settings" class="screen">
+  <h2 style="margin-bottom:14px">Ajustes</h2>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="tabSettings(event,'tab-params')">Parámetros</div>
+    <div class="nav-tab" onclick="tabSettings(event,'tab-filaments')">Filamentos</div>
+    <div class="nav-tab" onclick="tabSettings(event,'tab-accs')">Accesorios</div>
+    <div class="nav-tab" onclick="tabSettings(event,'tab-data')">Datos</div>
+  </div>
+
+  <div id="tab-params" class="tab-pane">
+    <div class="card">
+      <div class="input-group"><label>Nombre del negocio</label><input type="text" id="s-biz-name"></div>
+      <div class="input-group" style="margin:0"><label>Moneda (símbolo)</label><input type="text" id="s-currency"></div>
+    </div>
+    <div class="card">
+      <div class="input-group"><label>Ganancia (%)</label><input type="number" id="s-profit" step="1"></div>
+      <div class="input-group"><label>Merma y soportes (%)</label><input type="number" id="s-waste" step="1"></div>
+      <div class="input-group" style="margin:0"><label>Tarifa hora máquina</label><input type="number" id="s-rate-h" step="0.1"></div>
+    </div>
+    <div class="card">
+      <div class="input-group"><label>Cargo color extra</label><input type="number" id="s-price-color" step="0.1"></div>
+      <div class="input-group"><label>Precio diseño base</label><input type="number" id="s-price-design" step="0.1"></div>
+      <div class="input-group"><label>Precio ensamblado/u</label><input type="number" id="s-price-assembly" step="0.1"></div>
+      <div class="input-group"><label>Precio pintado/u</label><input type="number" id="s-price-paint" step="0.1"></div>
+      <div class="input-group" style="margin:0"><label>Costo mensajería</label><input type="number" id="s-price-ship" step="0.1"></div>
+    </div>
+    <div class="card">
+      <div class="input-group"><label>Mínimo por pedido</label><input type="number" id="s-min-order" step="0.5"></div>
+      <div class="input-group"><label>Anticipo (%)</label><input type="number" id="s-prepay-pct" step="1"></div>
+      <div class="input-group" style="margin:0"><label>Validez de cotización (horas)</label><input type="number" id="s-expire-h" step="1"></div>
+    </div>
+    <div class="card">
+      <label class="row" style="margin:0;color:var(--ink);font-size:15px">¿Aplicar ganancia a mensajería? <input type="checkbox" id="s-profit-ship"></label>
+      <hr>
+      <label class="row" style="margin:0;color:var(--ink);font-size:15px">¿Redondear total al 0.50 superior? <input type="checkbox" id="s-round"></label>
+    </div>
+    <div class="card"><div class="input-group" style="margin:0"><label>Aviso legal / pie de cotización</label><textarea id="s-disclaimer" rows="4"></textarea></div></div>
+  </div>
+
+  <div id="tab-filaments" class="tab-pane" style="display:none">
+    <div class="card">
+      <button class="btn btn-gold btn-small" onclick="addFilament()">+ Añadir tipo</button>
+      <table class="table-auto"><thead><tr><th>Tipo</th><th>$/kg</th><th></th></tr></thead><tbody id="s-filaments-body"></tbody></table>
+    </div>
+  </div>
+
+  <div id="tab-accs" class="tab-pane" style="display:none">
+    <div class="card">
+      <button class="btn btn-gold btn-small" onclick="addAccessory()">+ Añadir accesorio</button>
+      <table class="table-auto"><thead><tr><th>Nombre</th><th>$/u</th><th></th></tr></thead><tbody id="s-accs-body"></tbody></table>
+    </div>
+  </div>
+
+  <div id="tab-data" class="tab-pane" style="display:none">
+    <div class="card">
+      <button class="btn btn-outline" onclick="exportData()">📤 Exportar respaldo</button>
+      <button class="btn btn-outline" onclick="document.getElementById('import-file').click()">📥 Importar respaldo</button>
+      <input type="file" id="import-file" style="display:none" onchange="importData(this)">
+      <button class="btn btn-danger" style="margin:0" onclick="resetSettings()">⚠️ Restaurar valores iniciales</button>
+    </div>
+  </div>
+
+  <div style="margin-top:20px">
+    <button class="btn btn-gold" onclick="saveSettings(); showScreen('screen-home')">Guardar cambios</button>
+    <button class="btn btn-outline" onclick="showScreen('screen-home')">Cancelar</button>
+  </div>
+</section>
+
+<section id="screen-quote" class="screen">
+  <h2 style="margin-bottom:14px">Cotización</h2>
+  <div class="card quote-paper" id="quote-preview"></div>
+  <button class="btn btn-gold" onclick="copyQuote()">Copiar texto</button>
+  <button class="btn btn-outline" onclick="shareWhatsApp()">Compartir por WhatsApp</button>
+  <button class="btn btn-outline" onclick="showScreen('screen-home')">Volver</button>
+</section>
+</div>
+
+<script>
+let config = {}, orders = [], currentStep = 1, editingOrderId = null;
+
+const DEFAULT_CONFIG = {
+  bizName:"HUBX 3D STUDIO", currency:"$", profit:30, waste:10, rateH:1.0, priceColor:0.50,
+  priceDesign:5.0, priceAssembly:1.5, pricePaint:3.0, priceShip:3.0, profitShip:false,
+  minOrder:3.0, prepayPct:50, expireH:24, round:true,
+  disclaimer:"Esta cotización es válida por 24 horas. Los precios y la disponibilidad de fecha y colores se confirman al momento de enviarla; si demoras en confirmar, pueden variar. El pedido se valida con el pago del 50% de anticipo.",
+  filaments:[{id:1,name:"PLA",price:20},{id:2,name:"PLA+",price:22},{id:3,name:"PETG",price:22},{id:4,name:"ABS",price:24},{id:5,name:"Silk PLA",price:28},{id:6,name:"TPU",price:32}],
+  accessories:[{id:1,name:"Llavero",price:0.60},{id:2,name:"Imán",price:0.40},{id:3,name:"Argolla",price:0.25},{id:4,name:"Base LED",price:3.00}]
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function todayStr(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+function parseLocalDate(s){ if(!s) return new Date(); const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d,new Date().getHours(),new Date().getMinutes()); }
+function fmtDate(d){ return d.toLocaleDateString('es-PR',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+function fmtDateStr(s){ return s ? fmtDate(parseLocalDate(s)) : 'A convenir'; }
+
+function init(){
+  const sc = localStorage.getItem('3d_print_config');
+  config = sc ? {...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...JSON.parse(sc)} : JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+  const so = localStorage.getItem('3d_print_orders');
+  orders = so ? JSON.parse(so) : [];
+  renderOrders(); updateUIFromConfig();
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active'); window.scrollTo(0,0);
+}
+function tabSettings(e,id){
+  document.querySelectorAll('#screen-settings .tab-pane').forEach(p=>p.style.display='none');
+  document.querySelectorAll('#screen-settings .nav-tab').forEach(t=>t.classList.remove('active'));
+  $(id).style.display='block'; e.target.classList.add('active');
+}
+
+// ---- WIZARD ----
+function startNewOrder(id=null){
+  editingOrderId = id; currentStep = 1;
+  updateFilamentOptions(); renderWizardAccessories();
+  if(id){ fillWizardFromOrder(orders.find(o=>o.id===id)); } else { resetWizardFields(); }
+  updateWizardUI(); showScreen('screen-wizard');
+}
+function resetWizardFields(){
+  ['w-client-name','w-client-phone','w-item-name','w-colors-desc'].forEach(i=>$(i).value='');
+  $('w-item-qty-val').innerText='1'; $('w-colors-qty-val').innerText='1';
+  $('w-print-h').value='1'; $('w-print-m').value='0'; $('w-print-g').value='50';
+  ['w-extra-design','w-extra-assembly','w-extra-paint','w-extra-shipping'].forEach(i=>$(i).checked=false);
+  $('w-order-date').value = todayStr();
+  $('w-delivery-date').value = todayStr();
+  $('w-order-status').value='Cotizado';
+}
+function fillWizardFromOrder(o){
+  $('w-client-name').value=o.clientName||''; $('w-client-phone').value=o.clientPhone||'';
+  $('w-item-name').value=o.itemName||''; $('w-item-qty-val').innerText=o.itemQty||1;
+  $('w-order-date').value = o.orderDate || (o.dateCreated||'').slice(0,10) || todayStr();
+  $('w-print-h').value=o.printH; $('w-print-m').value=o.printM; $('w-print-g').value=o.printG;
+  $('w-filament-type').value=o.filamentId;
+  $('w-colors-qty-val').innerText=o.colorsQty||1; $('w-colors-desc').value=o.colorsDesc||'';
+  $('w-extra-design').checked=!!o.hasDesign; $('w-extra-assembly').checked=!!o.hasAssembly;
+  $('w-extra-paint').checked=!!o.hasPaint; $('w-extra-shipping').checked=!!o.hasShipping;
+  $('w-delivery-date').value=o.deliveryDate||todayStr(); $('w-order-status').value=o.status||'Cotizado';
+  document.querySelectorAll('.w-acc-row').forEach(row=>{
+    const f=(o.accessories||[]).find(a=>a.id===parseInt(row.dataset.id));
+    row.querySelector('.acc-qty').innerText = f ? f.qty : 0;
+  });
+}
+function adjustCount(id,delta){
+  const el=$(id+'-val'); let v=parseInt(el.innerText)+delta;
+  if(v<1) v=1; el.innerText=v; calcLive();
+}
+function wizardMove(delta){
+  if(delta===1 && !validateStep(currentStep)) return;
+  currentStep += delta;
+  if(currentStep<1){ showScreen('screen-home'); return; }
+  if(currentStep>7){ saveOrder(); return; }
+  updateWizardUI();
+}
+function validateStep(s){
+  if(s===1 && !$('w-client-name').value.trim()){ alert("Nombre requerido"); return false; }
+  if(s===2 && !$('w-item-name').value.trim()){ alert("Artículo requerido"); return false; }
+  if(s===2 && !$('w-order-date').value){ alert("Fecha requerida"); return false; }
+  return true;
+}
+function updateWizardUI(){
+  document.querySelectorAll('.step-pane').forEach(p=>p.style.display='none');
+  document.querySelector(`.step-pane[data-step="${currentStep}"]`).style.display='block';
+  const titles=["Cliente","Artículo","Impresión","Servicios extra","Accesorios","Entrega","Resumen"];
+  $('step-title').innerText=`Paso ${currentStep}: ${titles[currentStep-1]}`;
+  $('progress-fill').style.width=`${(currentStep/7)*100}%`;
+  $('btn-next').innerText = currentStep===7 ? "Guardar pedido" : "Siguiente";
+  if(currentStep===7) renderSummary();
+  calcLive();
+}
+function calcLive(){ $('w-total-live').innerText = calculatePrice(getWizardData(),config).total.toFixed(2); }
+
+function getWizardData(){
+  const accs=[];
+  document.querySelectorAll('.w-acc-row').forEach(row=>{
+    const qty=parseInt(row.querySelector('.acc-qty').innerText);
+    if(qty>0) accs.push({id:parseInt(row.dataset.id),qty});
+  });
+  return {
+    clientName:$('w-client-name').value.trim(), clientPhone:$('w-client-phone').value,
+    itemName:$('w-item-name').value.trim(), itemQty:parseInt($('w-item-qty-val').innerText),
+    orderDate:$('w-order-date').value,
+    printH:parseFloat($('w-print-h').value||0), printM:parseFloat($('w-print-m').value||0), printG:parseFloat($('w-print-g').value||0),
+    filamentId:parseInt($('w-filament-type').value), colorsQty:parseInt($('w-colors-qty-val').innerText), colorsDesc:$('w-colors-desc').value,
+    hasDesign:$('w-extra-design').checked, hasAssembly:$('w-extra-assembly').checked, hasPaint:$('w-extra-paint').checked, hasShipping:$('w-extra-shipping').checked,
+    deliveryDate:$('w-delivery-date').value, status:$('w-order-status').value, accessories:accs
+  };
+}
+
+function calculatePrice(data,ctx){
+  const filament = ctx.filaments.find(f=>f.id===data.filamentId) || ctx.filaments[0];
+  const mult = 1 + ctx.profit/100;
+  const filamentCost = data.printG*(1+ctx.waste/100)*(filament.price/1000);
+  const machineCost = (data.printH + data.printM/60)*ctx.rateH;
+  const colorCost = Math.max(0,data.colorsQty-1)*ctx.priceColor;
+  const assemblyCost = data.hasAssembly ? ctx.priceAssembly : 0;
+  const paintCost = data.hasPaint ? ctx.pricePaint : 0;
+  let accCost=0;
+  data.accessories.forEach(a=>{ const r=ctx.accessories.find(x=>x.id===a.id); if(r) accCost+=a.qty*r.price; });
+  const costPerUnit = filamentCost+machineCost+colorCost+assemblyCost+paintCost+accCost;
+  const productionSubtotal = costPerUnit*data.itemQty + (data.hasDesign?ctx.priceDesign:0);
+  const priceWithProfit = productionSubtotal*mult;
+  let shippingCharge = data.hasShipping ? ctx.priceShip : 0;
+  if(ctx.profitShip) shippingCharge *= mult;
+  let total = priceWithProfit + shippingCharge;
+  if(total<ctx.minOrder) total=ctx.minOrder;
+  if(ctx.round) total=Math.ceil(total*2)/2;
+  const prepay = total*(ctx.prepayPct/100);
+  const shipCost = data.hasShipping ? ctx.priceShip : 0;
+  return {costPerUnit, productionSubtotal, pricePerUnit:priceWithProfit/data.itemQty, shippingCharge, total, prepay, balance:total-prepay,
+          profit: total-(productionSubtotal+shipCost), realCost: productionSubtotal+shipCost};
+}
+
+// ---- DATA ----
+function saveOrder(){
+  const data=getWizardData(), results=calculatePrice(data,config);
+  const old = editingOrderId ? orders.find(o=>o.id===editingOrderId) : null;
+  const newOrder = {
+    id: editingOrderId || Date.now(),
+    dateCreated: old ? old.dateCreated : new Date().toISOString(),
+    ...data, results, usedConfig: JSON.parse(JSON.stringify(config))
+  };
+  if(editingOrderId) orders = orders.map(o=>o.id===editingOrderId?newOrder:o); else orders.unshift(newOrder);
+  localStorage.setItem('3d_print_orders',JSON.stringify(orders));
+  renderOrders(); showScreen('screen-home');
+}
+function deleteOrder(id){
+  if(!confirm("¿Eliminar este pedido?")) return;
+  orders=orders.filter(o=>o.id!==id);
+  localStorage.setItem('3d_print_orders',JSON.stringify(orders)); renderOrders();
+}
+function renderOrders(){
+  const list=$('orders-list'), q=$('search-order').value.toLowerCase();
+  list.innerHTML='';
+  const filtered=orders.filter(o=>o.clientName.toLowerCase().includes(q)||o.itemName.toLowerCase().includes(q));
+  if(!filtered.length){ list.innerHTML='<div class="empty">Aún no hay pedidos</div>'; return; }
+  filtered.forEach(o=>{
+    const div=document.createElement('div'); div.className='card order-item';
+    div.innerHTML=`
+      <div class="row" style="align-items:flex-start">
+        <div><strong>${esc(o.clientName)}</strong><br><small>${esc(o.itemName)} (x${o.itemQty})</small><br><small style="color:var(--muted)">📅 ${fmtDateStr(o.orderDate || (o.dateCreated||'').slice(0,10))}</small></div>
+        <div style="text-align:right"><span class="status-badge">${esc(o.status)}</span><br><span class="price-tag">${o.results.total.toFixed(2)} ${esc(config.currency)}</span></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn btn-gold btn-small" onclick="generateQuote(${o.id})">Cotizar</button>
+        <button class="btn btn-outline btn-small" onclick="startNewOrder(${o.id})">Editar</button>
+        <button class="btn btn-danger btn-small" onclick="deleteOrder(${o.id})">×</button>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+// ---- SETTINGS ----
+function updateUIFromConfig(){
+  const m={'s-biz-name':'bizName','s-currency':'currency','s-profit':'profit','s-waste':'waste','s-rate-h':'rateH','s-price-color':'priceColor','s-price-design':'priceDesign','s-price-assembly':'priceAssembly','s-price-paint':'pricePaint','s-price-ship':'priceShip','s-min-order':'minOrder','s-prepay-pct':'prepayPct','s-expire-h':'expireH','s-disclaimer':'disclaimer'};
+  for(const k in m) $(k).value=config[m[k]];
+  $('s-profit-ship').checked=config.profitShip; $('s-round').checked=config.round;
+  renderFilamentsList(); renderAccessoriesList();
+  document.querySelectorAll('.currency-symbol').forEach(s=>s.innerText=config.currency);
+}
+function saveSettings(){
+  const n=id=>parseFloat($(id).value)||0;
+  Object.assign(config,{bizName:$('s-biz-name').value,currency:$('s-currency').value,profit:n('s-profit'),waste:n('s-waste'),rateH:n('s-rate-h'),
+    priceColor:n('s-price-color'),priceDesign:n('s-price-design'),priceAssembly:n('s-price-assembly'),pricePaint:n('s-price-paint'),priceShip:n('s-price-ship'),
+    profitShip:$('s-profit-ship').checked,minOrder:n('s-min-order'),prepayPct:n('s-prepay-pct'),expireH:n('s-expire-h'),round:$('s-round').checked,disclaimer:$('s-disclaimer').value});
+  localStorage.setItem('3d_print_config',JSON.stringify(config));
+  updateUIFromConfig(); renderOrders(); alert("Ajustes guardados");
+}
+function listRows(arr,upd,rem){
+  return arr.map((f,i)=>`<tr>
+    <td><input type="text" value="${esc(f.name)}" onchange="${upd}(${i},'name',this.value)"></td>
+    <td><input type="number" value="${f.price}" style="width:80px" onchange="${upd}(${i},'price',this.value)"></td>
+    <td><button class="btn btn-danger btn-small" onclick="${rem}(${i})">×</button></td></tr>`).join('');
+}
+function renderFilamentsList(){ $('s-filaments-body').innerHTML=listRows(config.filaments,'updateFilament','removeFilament'); }
+function updateFilament(i,k,v){ config.filaments[i][k]=k==='price'?parseFloat(v):v; }
+function addFilament(){ config.filaments.push({id:Date.now(),name:"Nuevo",price:20}); renderFilamentsList(); }
+function removeFilament(i){ config.filaments.splice(i,1); renderFilamentsList(); }
+function renderAccessoriesList(){ $('s-accs-body').innerHTML=listRows(config.accessories,'updateAcc','removeAcc'); }
+function updateAcc(i,k,v){ config.accessories[i][k]=k==='price'?parseFloat(v):v; }
+function addAccessory(){ config.accessories.push({id:Date.now(),name:"Nuevo",price:1}); renderAccessoriesList(); }
+function removeAcc(i){ config.accessories.splice(i,1); renderAccessoriesList(); }
+function resetSettings(){
+  if(confirm("¿Seguro que quieres restaurar los valores de fábrica?")){
+    config=JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    localStorage.setItem('3d_print_config',JSON.stringify(config)); updateUIFromConfig();
+  }
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify({config,orders},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`3d_print_backup_${todayStr()}.json`; a.click();
+}
+function importData(input){
+  const file=input.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=e=>{ try{
+    const b=JSON.parse(e.target.result);
+    if(b.config && b.orders){
+      localStorage.setItem('3d_print_config',JSON.stringify(b.config));
+      localStorage.setItem('3d_print_orders',JSON.stringify(b.orders));
+      init(); alert("Importación exitosa");
+    }
+  }catch(err){ alert("Error al leer el archivo"); } };
+  r.readAsText(file);
+}
+
+// ---- WIZARD HELPERS ----
+function updateFilamentOptions(){
+  $('w-filament-type').innerHTML=config.filaments.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('');
+}
+function renderWizardAccessories(){
+  const c=$('w-accessories-list'); c.innerHTML='<h3>Accesorios</h3>';
+  config.accessories.forEach(a=>{
+    const div=document.createElement('div'); div.className='card w-acc-row'; div.dataset.id=a.id;
+    div.innerHTML=`<div class="row"><span>${esc(a.name)} <small style="color:var(--muted)">(${a.price.toFixed(2)} ${esc(config.currency)})</small></span>
+      <div class="counter-box" style="padding:4px 8px;gap:8px">
+        <button class="counter-btn" onclick="this.nextElementSibling.innerText=Math.max(0,parseInt(this.nextElementSibling.innerText)-1);calcLive()">−</button>
+        <span class="acc-qty counter-val">0</span>
+        <button class="counter-btn" onclick="this.previousElementSibling.innerText=parseInt(this.previousElementSibling.innerText)+1;calcLive()">+</button>
+      </div></div>`;
+    c.appendChild(div);
+  });
+}
+function renderSummary(){
+  const d=getWizardData(), r=calculatePrice(d,config), f=config.filaments.find(x=>x.id===d.filamentId)||config.filaments[0], c=esc(config.currency);
+  $('w-summary-content').innerHTML=`
+    <div class="card"><h3>Resumen interno</h3>
+      <p><strong>Costo real:</strong> ${r.realCost.toFixed(2)} ${c}</p>
+      <p><strong>Ganancia:</strong> ${r.profit.toFixed(2)} ${c}</p><hr>
+      <p>Gramos: ${d.printG}g (con merma: ${(d.printG*(1+config.waste/100)).toFixed(1)}g)</p>
+      <p>Tiempo: ${d.printH}h ${d.printM}m</p><p>Material: ${esc(f.name)}</p></div>
+    <div class="card" style="border:2px solid var(--accent-2)"><h3>Vista cliente</h3>
+      <p>Unidades: ${d.itemQty}</p><p>Fecha del pedido: ${fmtDateStr(d.orderDate)}</p>
+      <p class="price-tag" style="font-size:20px">Total: ${r.total.toFixed(2)} ${c}</p></div>`;
+}
+
+// ---- QUOTE ----
+let lastQuoteText="";
+function generateQuote(id){
+  const o=orders.find(x=>x.id===id), cfg=o.usedConfig||config, res=o.results;
+  const filament=cfg.filaments.find(f=>f.id===o.filamentId)||{name:'-'};
+  const issued=parseLocalDate(o.orderDate || (o.dateCreated||'').slice(0,10));
+  const expiry=new Date(issued.getTime()+cfg.expireH*3600000);
+  const extras=[]; if(o.hasDesign) extras.push("🎨 Diseño personalizado"); if(o.hasAssembly) extras.push("🛠️ Ensamblado"); if(o.hasPaint) extras.push("🖌️ Pintado");
+  const accs=[]; (o.accessories||[]).forEach(a=>{ const r=cfg.accessories.find(x=>x.id===a.id); if(r) accs.push(`• ${r.name} (x${a.qty})`); });
+  const lines=[
+    `✨ *${cfg.bizName.toUpperCase()}* ✨`,
+    `━━━━━━━━━━━━━━`,
+    `📋 *COTIZACIÓN*`,
+    `👤 Cliente: ${o.clientName}`,
+    `🧩 Artículo: ${o.itemName} (x${o.itemQty})`,
+    `━━━━━━━━━━━━━━`,
+    `🧵 Material: ${filament.name}`,
+    `🎨 Colores: ${o.colorsDesc || 'Estándar'}`,
+    extras.length ? '✨ Extras:\n'+extras.join('\n') : null,
+    accs.length ? '📦 Accesorios:\n'+accs.join('\n') : null,
+    `🚚 Entrega: ${fmtDateStr(o.deliveryDate)}`,
+    o.hasShipping ? '📍 Incluye mensajería' : null,
+    `━━━━━━━━━━━━━━`,
+    `💵 *PRECIO FINAL: ${res.total.toFixed(2)} ${cfg.currency}*`,
+    `━━━━━━━━━━━━━━`,
+    `⏳ ${cfg.disclaimer}`,
+    ``,
+    `📅 Emitida: ${fmtDate(issued)}`,
+    `⚠️ Vence: ${fmtDate(expiry)} ${expiry.toLocaleTimeString('es-PR',{hour:'2-digit',minute:'2-digit'})}`
+  ].filter(l=>l!==null);
+  lastQuoteText=lines.join('\n');
+  $('quote-preview').innerText=lastQuoteText;
+  $('screen-quote').dataset.phone=o.clientPhone||'';
+  showScreen('screen-quote');
+}
+function copyQuote(){ navigator.clipboard.writeText(lastQuoteText).then(()=>alert("Copiado al portapapeles")); }
+function shareWhatsApp(){
+  const p=($('screen-quote').dataset.phone||"").replace(/\D/g,'');
+  window.open(`https://wa.me/${p}?text=${encodeURIComponent(lastQuoteText)}`,'_blank');
+}
+
+init();
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js')); }
+</script>
+</body>
+</html>
